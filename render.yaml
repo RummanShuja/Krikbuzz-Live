@@ -3,8 +3,6 @@ services:
     name: krikbuzz-live-api
     runtime: node
     rootDir: server
-    # Note: free plans spin down when idle; use Starter or a keep-alive ping
-    # to keep the "demo" match advancing continuously 24/7.
     plan: free
     buildCommand: npm install
     startCommand: npm start

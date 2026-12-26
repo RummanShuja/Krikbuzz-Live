@@ -62,7 +62,6 @@ async function main() {
   console.log(`[load] seq=${targetSeq} delivered to ${arrivalDeltas.length}/${clients.length} clients. Max spread: ${maxSpread}ms`);
   assert.ok(maxSpread < 1000, `Expected fan-out spread < 1000ms, got ${maxSpread}ms`);
 
-  // Verify reconnect replay
   const replaySince = Math.max(0, targetSeq - 3);
   const replayed = [];
   await new Promise((resolve, reject) => {

@@ -64,7 +64,6 @@ export function MatchHeroCard({
 
   return (
     <section className="kb-card overflow-hidden rounded-2xl">
-      {/* Subtle dual-team accent ribbon */}
       <div
         className="h-1 w-full"
         style={{
@@ -74,7 +73,6 @@ export function MatchHeroCard({
       />
 
       <div className="px-4 pt-3.5 sm:px-6 sm:pt-4">
-        {/* Match Meta Kicker */}
         <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-medium text-ink-muted">
           <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
             <span className="rounded bg-brand-soft px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-brand dark:bg-emerald-950/70 dark:text-emerald-300">
@@ -90,9 +88,7 @@ export function MatchHeroCard({
           </span>
         </div>
 
-        {/* Main Scoreboard Row */}
         <div className="mt-3.5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3" aria-live="polite" aria-atomic="true">
-          {/* Active Batting Side */}
           <div className="flex items-center gap-3.5">
             <TeamCrest team={battingTeam} size="lg" />
             <div>
@@ -122,7 +118,6 @@ export function MatchHeroCard({
             </div>
           </div>
 
-          {/* Opposition Side */}
           <div className="flex items-center gap-3 rounded-xl bg-subtle px-3.5 py-2.5 sm:min-w-[180px] sm:justify-between">
             <div className="flex items-center gap-2.5">
               <TeamCrest team={bowlingTeam} size="sm" />
@@ -150,7 +145,6 @@ export function MatchHeroCard({
           </div>
         </div>
 
-        {/* Situation / Chase Bar */}
         <div className="mt-4">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
             {match.resultText ? (
@@ -195,7 +189,6 @@ export function MatchHeroCard({
           </div>
         </div>
 
-        {/* Compact Live Crease Table */}
         {(match.activeBatters?.length > 0 || match.activeBowler) && (
           <div className="mt-4 grid gap-3 border-t border-line py-3 md:grid-cols-[1.35fr_1fr] md:gap-6">
             <div className="overflow-x-auto">
@@ -276,7 +269,6 @@ export function MatchHeroCard({
         )}
       </div>
 
-      {/* Desktop Underline Navigation Tabs (Cricbuzz / FotMob style) */}
       <div
         role="tablist"
         aria-label="Match sections"

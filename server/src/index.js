@@ -47,7 +47,7 @@ async function seedAdminUser() {
     });
     console.log(`[auth] Seeded default admin user (${env.adminEmail}).`);
   } catch (err) {
-    if (err?.code === 11000) return; // Created concurrently by another instance
+    if (err?.code === 11000) return;
     throw err;
   }
 }
@@ -71,7 +71,6 @@ async function start() {
   initWebPush();
 
   const demoMatch = await ensureDemoMatch();
-  // Seed first ball immediately if demo match is brand new so scoreboards look alive right away
   if (env.simulatorEnabled && demoMatch.lastSeq === 0) {
     void advanceBall('demo', { fromAutoTimer: false }).catch(() => {});
   }

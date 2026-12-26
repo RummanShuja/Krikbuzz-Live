@@ -74,7 +74,7 @@ test.afterEach(() => {
 test('checkLocalModeration blocks profanity/leetspeak/slurs and allows friendly banter', () => {
   assert.equal(checkLocalModeration('What a brilliant cover drive!').allowed, true);
   assert.equal(checkLocalModeration('Bowler is under pressure now').allowed, true);
-  assert.equal(checkLocalModeration('you are a total f u c k').allowed, true); // spaced-out normal sentence
+  assert.equal(checkLocalModeration('you are a total f u c k').allowed, true);
   assert.equal(checkLocalModeration('what a fucking joke').allowed, false);
   assert.equal(checkLocalModeration('sh1t umpiring').allowed, false);
   assert.equal(checkLocalModeration('go kill yourself').allowed, false);

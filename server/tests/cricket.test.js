@@ -111,14 +111,14 @@ test('computeInningsStatsFromBalls excludes wides/noballs from legal overs and r
   assert.equal(stats.extras.byes, 1);
 
   const rohit = stats.batters.find((b) => b.name === 'R. Sharma');
-  assert.equal(rohit.runs, 6); // 4 + 2 off bat (wide/bye not credited to batter)
-  assert.equal(rohit.balls, 4); // wide does not count as ball faced
+  assert.equal(rohit.runs, 6);
+  assert.equal(rohit.balls, 4);
   assert.equal(rohit.isOut, true);
 
   const starc = stats.bowlers.find((b) => b.name === 'M. Starc');
   assert.equal(starc.legalBalls, 4);
-  assert.equal(starc.runsConceded, 8); // excludes 1 bye
-  assert.equal(starc.wickets, 1); // excludes run out
+  assert.equal(starc.runsConceded, 8);
+  assert.equal(starc.wickets, 1);
   assert.equal(stats.fallOfWickets.length, 2);
 });
 

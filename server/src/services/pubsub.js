@@ -24,7 +24,6 @@ function attachRedisListener(sub) {
       const payload = JSON.parse(raw);
       localBus.emit(matchId, payload);
     } catch {
-      // Ignore malformed pub/sub frames
     }
   });
 }
@@ -54,7 +53,6 @@ export async function publishMatchEvent(matchId, payload) {
       await pub.publish(channelFor(matchId), JSON.stringify(payload));
       return;
     } catch {
-      // Fallback to local emitter if Redis publish fails mid-flight
     }
   }
   localBus.emit(matchId, payload);

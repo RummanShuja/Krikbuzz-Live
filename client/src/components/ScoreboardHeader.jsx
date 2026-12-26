@@ -31,7 +31,6 @@ export function ScoreboardHeader({
   return (
     <header className="kb-topbar pt-safe sticky top-0 z-30 border-b border-black/10 text-white shadow-sm dark:border-line">
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 px-3.5 sm:px-5">
-        {/* Brand + live indicator */}
         <div className="flex min-w-0 items-center gap-2.5">
           <div className="flex shrink-0 items-center gap-2">
             <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-white/15 ring-1 ring-white/25">
@@ -73,7 +72,6 @@ export function ScoreboardHeader({
           )}
         </div>
 
-        {/* Right Utility Controls */}
         <div className="flex items-center gap-1.5 sm:gap-2">
           {user?.role === 'admin' && (
             <div className="flex items-center gap-1 border-r border-white/20 pr-1.5 sm:pr-2">

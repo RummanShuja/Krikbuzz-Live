@@ -95,9 +95,10 @@ export const api = {
       body: { subscription },
       token,
     }),
-  unsubscribePush: (endpoint) =>
+  unsubscribePush: (endpoint, token) =>
     request('/api/push/subscribe', {
       method: 'DELETE',
       body: { endpoint },
+      token,
     }),
 };

@@ -30,7 +30,6 @@ async function findMatchOr404(matchId, res) {
   return match;
 }
 
-// GET /api/matches
 router.get('/', async (_req, res, next) => {
   try {
     const matches = await Match.find().sort({ isDemo: -1, updatedAt: -1 }).lean();
@@ -42,7 +41,6 @@ router.get('/', async (_req, res, next) => {
   }
 });
 
-// GET /api/matches/:id
 router.get('/:id', async (req, res, next) => {
   try {
     const match = await findMatchOr404(req.params.id, res);
@@ -53,7 +51,6 @@ router.get('/:id', async (req, res, next) => {
   }
 });
 
-// GET /api/matches/:id/balls?since=<seq>
 router.get('/:id/balls', async (req, res, next) => {
   try {
     const match = await findMatchOr404(req.params.id, res);
@@ -83,7 +80,6 @@ router.get('/:id/balls', async (req, res, next) => {
   }
 });
 
-// GET /api/matches/:id/summaries
 router.get('/:id/summaries', async (req, res, next) => {
   try {
     const match = await findMatchOr404(req.params.id, res);
@@ -98,7 +94,6 @@ router.get('/:id/summaries', async (req, res, next) => {
   }
 });
 
-// GET /api/matches/:id/predictions/me (auth required)
 router.get('/:id/predictions/me', requireAuth, async (req, res, next) => {
   try {
     const match = await findMatchOr404(req.params.id, res);
@@ -118,7 +113,6 @@ router.get('/:id/predictions/me', requireAuth, async (req, res, next) => {
   }
 });
 
-// POST /api/matches/:id/predictions (auth required)
 router.post('/:id/predictions', requireAuth, async (req, res, next) => {
   try {
     const match = await findMatchOr404(req.params.id, res);
@@ -190,7 +184,6 @@ router.post('/:id/predictions', requireAuth, async (req, res, next) => {
       status: 'pending',
     });
 
-    // Post-insert guard closes the small TOCTOU race if the over started mid-request
     if (innings === currentInnings) {
       const startedAfterInsert = await Ball.exists({
         matchId: match.matchId,
@@ -228,7 +221,6 @@ router.post('/:id/predictions', requireAuth, async (req, res, next) => {
   }
 });
 
-// GET /api/matches/:id/leaderboard
 router.get('/:id/leaderboard', async (req, res, next) => {
   try {
     const match = await findMatchOr404(req.params.id, res);
@@ -241,7 +233,6 @@ router.get('/:id/leaderboard', async (req, res, next) => {
   }
 });
 
-// GET /api/matches/:id/chat
 router.get('/:id/chat', async (req, res, next) => {
   try {
     const match = await findMatchOr404(req.params.id, res);
@@ -268,7 +259,6 @@ router.get('/:id/chat', async (req, res, next) => {
   }
 });
 
-// POST /api/matches/:id/chat (auth required)
 router.post('/:id/chat', requireAuth, async (req, res, next) => {
   try {
     const match = await findMatchOr404(req.params.id, res);
@@ -282,7 +272,6 @@ router.post('/:id/chat', requireAuth, async (req, res, next) => {
       return res.status(400).json({ error: 'Message text cannot exceed 300 characters.' });
     }
 
-    // Sliding-window rate limit: 5 messages per 10 seconds per user
     const limit = await checkChatRateLimit(req.user.id, 5, 10000);
     if (!limit.allowed) {
       const retrySec = Math.ceil(limit.retryAfterMs / 1000);
@@ -293,7 +282,6 @@ router.post('/:id/chat', requireAuth, async (req, res, next) => {
       });
     }
 
-    // Synchronous moderation BEFORE persisting or broadcasting
     const moderation = await moderateChat(text);
     if (!moderation.allowed) {
       return res.status(422).json({
@@ -332,7 +320,6 @@ router.post('/:id/chat', requireAuth, async (req, res, next) => {
   }
 });
 
-// POST /api/matches/:id/ask
 router.post('/:id/ask', async (req, res, next) => {
   try {
     const match = await findMatchOr404(req.params.id, res);
@@ -365,7 +352,6 @@ router.post('/:id/ask', async (req, res, next) => {
   }
 });
 
-// POST /api/matches/:id/simulate (admin only)
 router.post('/:id/simulate', requireAuth, requireAdmin, async (req, res, next) => {
   try {
     const matchId = req.params.id;

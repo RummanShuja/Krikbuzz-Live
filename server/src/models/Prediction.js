@@ -19,7 +19,6 @@ const predictionSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-// One prediction per fan per (matchId, innings, over) within the active match cycle
 predictionSchema.index(
   { matchId: 1, cycleNumber: 1, userId: 1, innings: 1, over: 1 },
   { unique: true }

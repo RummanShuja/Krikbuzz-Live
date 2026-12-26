@@ -24,7 +24,6 @@ export function setStoredAuth(token, user) {
       localStorage.removeItem(USER_KEY);
     }
   } catch {
-    // Ignore storage quota errors
   }
 }
 
@@ -36,7 +35,6 @@ export function saveMatchCache(matchId, payload) {
     });
     localStorage.setItem(`${CACHE_PREFIX}${matchId}`, serialized);
   } catch {
-    // Ignore quota errors on constrained devices
   }
 }
 

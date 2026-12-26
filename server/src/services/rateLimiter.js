@@ -3,7 +3,6 @@ import { getRedisClients } from '../config/redis.js';
 
 const memoryBuckets = new Map();
 
-// Atomic sliding-window rate limiter using a Redis sorted set
 const SLIDING_WINDOW_LUA = `
 local key = KEYS[1]
 local now = tonumber(ARGV[1])
@@ -40,7 +39,6 @@ export function checkMemoryRateLimit(key, maxRequests, windowMs, now = Date.now(
   timestamps.push(now);
   memoryBuckets.set(key, timestamps);
 
-  // Light periodic cleanup to prevent unbounded growth
   if (memoryBuckets.size > 1000) {
     for (const [k, list] of memoryBuckets.entries()) {
       const pruned = list.filter((ts) => ts > cutoff);
@@ -79,7 +77,6 @@ export async function checkRateLimit(bucket, id, maxRequests, windowMs) {
         retryAfterMs: Number(result[2]) || 0,
       };
     } catch {
-      // Seamlessly fall back to in-memory limiter if Redis hiccups
     }
   }
 

@@ -32,7 +32,6 @@ export function AskPanel({ matchId }) {
       try {
         recognitionRef.current?.stop();
       } catch {
-        // Ignore teardown errors
       }
     };
   }, []);

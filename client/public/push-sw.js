@@ -1,4 +1,3 @@
-// Web Push handler loaded into the generated Workbox Service Worker via importScripts
 self.addEventListener('push', (event) => {
   let payload = {
     title: 'Krikbuzz Live — Wicket!',

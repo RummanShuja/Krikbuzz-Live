@@ -60,7 +60,6 @@ async function releaseRedisLock(key, token) {
   try {
     await pub.eval(RELEASE_LOCK_LUA, 1, key, token);
   } catch {
-    // Lock expires automatically via TTL
   }
 }
 
@@ -135,7 +134,6 @@ const DEMO_TEAMS = [
   },
 ];
 
-// Per-match async mutex so auto-simulator and admin manual triggers never interleave
 const matchLocks = new Map();
 let simulatorTimer = null;
 
@@ -206,7 +204,6 @@ function getOrInitBowler(state, name) {
 function rollDeliveryOutcome(striker, nonStriker, bowler, bowlingTeam) {
   const r = Math.random();
 
-  // Weighted cricket delivery model giving realistic scores & frequent prediction buckets
   if (r < 0.25) {
     return { runsBatter: 0, runsExtras: 0, extraType: null, isLegalBall: true, isWicket: false };
   }
@@ -310,7 +307,6 @@ export async function getLeaderboard(matchId) {
 async function scoreOverIdempotently(matchId, cycleNumber, innings, over) {
   const scoreKey = `${cycleNumber}-${innings}-${over}`;
 
-  // Atomic guard: only the first caller adds scoreKey and proceeds to score
   const locked = await Match.findOneAndUpdate(
     { matchId, scoredOvers: { $ne: scoreKey } },
     { $addToSet: { scoredOvers: scoreKey } },
@@ -384,7 +380,7 @@ async function generateAndBroadcastInningsSummary(matchSnapshot, cycleNumber, in
       .lean();
 
     const stats = computeInningsStatsFromBalls(matchSnapshot, balls, inningsNumber);
-    const generated = await generateInningsSummary(stats);
+    const generated = await generateInningsSummary(stats, matchSnapshot.maxOversPerInnings || 5);
 
     const summaryRecord = {
       cycleNumber,
@@ -518,12 +514,10 @@ export async function resetMatchCycle(matchId, { preserveLastSeq = true } = {}) 
       { new: true }
     );
 
-    // Keep Atlas storage bounded while preserving the last 1,800 balls for catch-up replay
     if (updated.lastSeq > MAX_STORED_BALLS) {
       await Ball.deleteMany({ matchId, seq: { $lte: updated.lastSeq - MAX_STORED_BALLS } });
     }
 
-    // Keep only recent cycle summaries so match document stays compact
     if (updated.inningsSummaries.length > 6) {
       await Match.updateOne(
         { matchId },
@@ -556,7 +550,6 @@ export async function advanceBall(matchId, { fromAutoTimer = false } = {}) {
       throw err;
     }
 
-    // Handle completed match cycling cleanly for always-live demo
     if (match.status === 'completed') {
       if (fromAutoTimer && match.cycleCompletedAt) {
         const elapsed = Date.now() - new Date(match.cycleCompletedAt).getTime();
@@ -566,7 +559,6 @@ export async function advanceBall(matchId, { fromAutoTimer = false } = {}) {
       }
       const nextCycle = (match.cycleNumber || 1) + 1;
       const freshState = createInitialInningsState(match.teams, 1);
-      // NEVER reset lastSeq — strictly monotonically increasing forever
       match = await Match.findOneAndUpdate(
         { matchId },
         {
@@ -611,12 +603,10 @@ export async function advanceBall(matchId, { fromAutoTimer = false } = {}) {
     const battingTeam = match.teams[ls.battingTeamIndex];
     const bowlingTeam = match.teams[ls.bowlingTeamIndex];
 
-    // If starting a fresh over after a completed over, reset thisOver strip
     if (ls.legalBalls > 0 && ls.legalBalls % 6 === 0 && (ls.overBallCounts[String(Math.floor(ls.legalBalls / 6) + 1)] || 0) === 0) {
       ls.thisOver = [];
     }
 
-    // Current over number (1-indexed) BEFORE updating legalBalls
     const overNumber = Math.floor(ls.legalBalls / 6) + 1;
     ls.currentOverStarted = Math.max(ls.currentOverStarted || 0, overNumber);
     ls.thisOverNumber = overNumber;
@@ -632,7 +622,6 @@ export async function advanceBall(matchId, { fromAutoTimer = false } = {}) {
       ls.bowler.legalBalls += 1;
     }
 
-    // Batter accounting (wide does not count as ball faced)
     if (outcome.extraType !== 'wide') {
       ls.striker.balls += 1;
     }
@@ -640,7 +629,6 @@ export async function advanceBall(matchId, { fromAutoTimer = false } = {}) {
     if (outcome.runsBatter === 4) ls.striker.fours += 1;
     if (outcome.runsBatter === 6) ls.striker.sixes += 1;
 
-    // Bowler accounting
     ls.bowler.runs += runsTotal;
     if (outcome.isWicket && outcome.wicketType !== 'run out') {
       ls.bowler.wickets += 1;
@@ -675,27 +663,23 @@ export async function advanceBall(matchId, { fromAutoTimer = false } = {}) {
     saveBatterStat(ls, ls.nonStriker);
     saveBowlerStat(ls, ls.bowler);
 
-    // Check innings & match end conditions
     const overCompleted = outcome.isLegalBall && ls.legalBalls % 6 === 0;
     const allOut = ls.wickets >= 10;
     const oversFinished = ls.legalBalls >= totalLegalLimit;
     const targetChased = innings === 2 && match.target !== null && ls.runs >= match.target;
     const inningsEnded = allOut || oversFinished || targetChased;
 
-    // Replace dismissed batter before strike rotation
     if (outcome.isWicket && !inningsEnded && ls.nextBatterIndex < battingTeam.players.length) {
       const nextName = battingTeam.players[ls.nextBatterIndex++];
       ls.striker = getOrInitBatter(ls, nextName);
     }
 
-    // Rotate strike on odd batter runs
     if (!inningsEnded && outcome.runsBatter % 2 === 1) {
       const tmp = ls.striker;
       ls.striker = ls.nonStriker;
       ls.nonStriker = tmp;
     }
 
-    // End of over rotation & bowler change
     if (overCompleted && !inningsEnded) {
       const tmp = ls.striker;
       ls.striker = ls.nonStriker;
@@ -713,7 +697,6 @@ export async function advanceBall(matchId, { fromAutoTimer = false } = {}) {
     let cycleCompletedAt = null;
     let liveStateToPersist = ls;
 
-    // Upsert current innings summary score inside inningsScores array
     const upsertInningsScore = (arr, scoreObj) => {
       const filtered = (arr || []).filter((s) => s.innings !== scoreObj.innings);
       return [...filtered, scoreObj].sort((a, b) => a.innings - b.innings);
@@ -754,7 +737,6 @@ export async function advanceBall(matchId, { fromAutoTimer = false } = {}) {
       }
     }
 
-    // Atomically increment lastSeq forever and persist new match snapshot
     const updatedMatch = await Match.findOneAndUpdate(
       { matchId },
       {
@@ -774,7 +756,6 @@ export async function advanceBall(matchId, { fromAutoTimer = false } = {}) {
     const seq = updatedMatch.lastSeq;
     const scoreboard = buildScoreboardSnapshot(updatedMatch);
 
-    // If innings 1 just transitioned immediately to innings 2, keep ball's own snapshot faithful to the delivery
     const ballScoreboardSnapshot = {
       ...scoreboard,
       deliveryInningsScore: `${ls.runs}/${ls.wickets}`,
@@ -810,7 +791,6 @@ export async function advanceBall(matchId, { fromAutoTimer = false } = {}) {
     const plainBall = ballDoc.toObject();
     delete plainBall.scoreboardSnapshot;
 
-    // Broadcast compact live ball event immediately (<1s latency — commentary runs async!)
     await publishMatchEvent(matchId, {
       type: 'ball',
       matchId,
@@ -839,10 +819,8 @@ export async function advanceBall(matchId, { fromAutoTimer = false } = {}) {
       scoreboard,
     });
 
-    // Fire-and-forget async AI commentary (NEVER blocks the live feed)
     void fireCommentaryAsync(matchId, plainBall);
 
-    // Fire-and-forget Web Push notification on wickets
     if (outcome.isWicket) {
       void sendWicketNotification({
         matchId,
@@ -853,7 +831,6 @@ export async function advanceBall(matchId, { fromAutoTimer = false } = {}) {
       });
     }
 
-    // Score over predictions idempotently when 6 legal balls complete OR innings ends
     if (overCompleted || inningsEnded) {
       try {
         await scoreOverIdempotently(matchId, cycleNumber, innings, overNumber);
@@ -862,7 +839,6 @@ export async function advanceBall(matchId, { fromAutoTimer = false } = {}) {
       }
     }
 
-    // Generate AI innings summary with 3 grounded highlights when innings ends
     if (inningsEnded) {
       void generateAndBroadcastInningsSummary(updatedMatch.toObject(), cycleNumber, innings);
     }
@@ -898,12 +874,11 @@ export function startSimulatorLoop() {
 
   simulatorTimer = setInterval(async () => {
     try {
-      // Elect a single simulator leader across horizontally scaled instances
       const renewed = await renewRedisLock(LEADER_LOCK_KEY, env.instanceId, LEADER_TTL_MS);
       if (!renewed) {
         const status = await acquireRedisLock(LEADER_LOCK_KEY, env.instanceId, LEADER_TTL_MS);
         if (status === 'busy') {
-          return; // Another instance currently owns the simulator loop
+          return;
         }
       }
 

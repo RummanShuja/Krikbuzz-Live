@@ -6,9 +6,9 @@ const ballSchema = new mongoose.Schema(
     seq: { type: Number, required: true },
     cycleNumber: { type: Number, required: true, default: 1 },
     innings: { type: Number, required: true },
-    over: { type: Number, required: true }, // 1-indexed over number
-    ballInOver: { type: Number, required: true }, // legal balls bowled in this over after delivery (0..6)
-    displayOver: { type: String, required: true }, // e.g. "1.3" or "2.0"
+    over: { type: Number, required: true },
+    ballInOver: { type: Number, required: true },
+    displayOver: { type: String, required: true },
     striker: { type: String, required: true },
     nonStriker: { type: String, required: true },
     bowler: { type: String, required: true },
@@ -25,7 +25,7 @@ const ballSchema = new mongoose.Schema(
     wicketType: { type: String, default: null },
     dismissedPlayer: { type: String, default: null },
     dismissalText: { type: String, default: '' },
-    eventLabel: { type: String, required: true }, // "0", "1", "4", "6", "W", "Wd", "Nb", etc.
+    eventLabel: { type: String, required: true },
     commentary: { type: String, default: '' },
     commentaryPending: { type: Boolean, default: true },
     scoreboardSnapshot: {

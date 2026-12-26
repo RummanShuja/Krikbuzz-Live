@@ -24,7 +24,6 @@ export function shouldRotateError(err) {
   const msg = String(err?.message || '').toLowerCase();
 
   if (status === 400) {
-    // Only rotate on 400 when the specific model name/feature is unsupported
     return (
       msg.includes('model') &&
       (msg.includes('not found') || msg.includes('not supported') || msg.includes('unknown'))
@@ -133,7 +132,6 @@ async function generateTextWithFallback({
   return null;
 }
 
-// Fast local profanity / slur / harassment filter (always runs first as synchronous guard)
 const ABUSIVE_PATTERNS = [
   /\b(f+u+c+k+(?:ing|ed|er|ers|s|wit|tard)?|s+h+i+t+(?:ty|ting|ted|s|head)?|b+u+l+l+s+h+i+t+|b+i+t+c+h+(?:es|ing|ed|y)?|a+s+s+h+o+l+e+s?|b+a+s+t+a+r+d+s?|d+i+c+k+(?:head|s)?|c+u+n+t+s?|m+o+t+h+e+r+f+u+c+k+(?:er|ers|ing)?|w+h+o+r+e+s?|s+l+u+t+s?)\b/i,
   /\b(n+i+g+g+(?:e*r|a)s?|f+a+g+(?:g*o*t)?s?|r+e+t+a+r+d+(?:ed|s)?|k+i+k+e+s?|c+h+i+n+k+s?|s+p+i+c+s?)\b/i,
@@ -203,7 +201,6 @@ export async function moderateChat(text) {
   return local;
 }
 
-// Numeric grounding utilities: verify every number in LLM output exists in the supplied match data
 export function extractNumericTokens(text) {
   const cleaned = String(text || '').replace(/,\s*(?=\d{3}\b)/g, '');
   const matches = cleaned.match(/\d+(?:\.\d+)?/g);
@@ -388,7 +385,7 @@ export function buildFallbackInningsSummary(stats) {
   };
 }
 
-export async function generateInningsSummary(stats) {
+export async function generateInningsSummary(stats, maxOversPerInnings = 5) {
   const result = await generateTextWithFallback({
     operation: 'generateInningsSummary',
     systemInstruction:
@@ -420,7 +417,7 @@ export async function generateInningsSummary(stats) {
     if (parsed.headline && Array.isArray(parsed.highlights) && parsed.highlights.length === 3) {
       const headline = String(parsed.headline).trim();
       const highlights = parsed.highlights.map((h) => String(h).trim());
-      const allowed = buildAllowedNumberSet({ innings: [stats], match: { maxOversPerInnings: 5 } }, { includeDerivedStats: true });
+      const allowed = buildAllowedNumberSet({ innings: [stats], match: { maxOversPerInnings } }, { includeDerivedStats: true });
       const check = verifyGroundedNumbers([headline, ...highlights].join(' '), allowed);
       if (!check.ok) {
         console.warn(`[gemini] generateInningsSummary rejected ungrounded numbers: ${check.ungrounded.join(', ')}`);
@@ -467,7 +464,6 @@ function matchesPlayerName(queryLower, fullName) {
 export function answerFromStatsFallback(question, stats) {
   const q = String(question || '').toLowerCase();
 
-  // Explicitly refuse out-of-scope questions that stored match data cannot answer
   const unanswerablePatterns = [
     /\b(weather|rain|temperature|humidity|wind|forecast|pitch report|dew|toss winner reason)\b/,
     /\b(who will win|predict|win probability|odds|bet|future|next ball)\b/,
@@ -496,7 +492,6 @@ export function answerFromStatsFallback(question, stats) {
   const askingBowling = /\b(bowl|bowled|bowling|wicket|wickets|economy|conceded|spell)\b/.test(q);
   const askingBatting = /\b(bat|batted|batting|run|runs|score|scored|strike rate|four|fours|six|sixes)\b/.test(q);
 
-  // Disambiguate player matches (e.g. S. Yadav vs K. Yadav) across BOTH batters and bowlers
   const exactBatters = allBatters.filter((b) => matchesPlayerName(q, b.name) === 'exact');
   const exactBowlers = allBowlers.filter((b) => matchesPlayerName(q, b.name) === 'exact');
   const tokenBatters = allBatters.filter((b) => matchesPlayerName(q, b.name) === 'token');
@@ -512,7 +507,6 @@ export function answerFromStatsFallback(question, stats) {
     if (askingBatting && matchedBatters.length > 0) {
       return matchedBatters.map(formatBatterLine).join(' ');
     }
-    // If both share a surname (e.g. "Yadav") with no role hint, return both roles clearly
     const uniqueNames = new Set([
       ...matchedBatters.map((b) => b.name),
       ...matchedBowlers.map((b) => b.name),

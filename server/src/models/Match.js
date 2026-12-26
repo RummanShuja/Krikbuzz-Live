@@ -55,12 +55,10 @@ const matchSchema = new mongoose.Schema(
     currentInnings: { type: Number, default: 1 },
     cycleNumber: { type: Number, default: 1 },
     cycleCompletedAt: { type: Date, default: null },
-    // Strictly monotonically increasing sequence counter across match cycles
     lastSeq: { type: Number, default: 0 },
     target: { type: Number, default: null },
     resultText: { type: String, default: '' },
     teams: { type: [teamSchema], default: [] },
-    // Live state snapshot for fast reads & simulator transitions
     liveState: {
       type: mongoose.Schema.Types.Mixed,
       default: {},

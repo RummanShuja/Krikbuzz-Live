@@ -70,7 +70,6 @@ export default function App() {
     try {
       localStorage.setItem('krikbuzz_theme', darkMode ? 'dark' : 'light');
     } catch {
-      // Ignore storage errors
     }
   }, [darkMode]);
 
@@ -224,7 +223,6 @@ export default function App() {
         tabIndex={-1}
         className="mx-auto w-full max-w-6xl flex-1 px-3.5 pb-24 pt-3.5 sm:px-5 sm:pt-5 md:pb-10"
       >
-        {/* Offline Banner */}
         {wsStatus === 'offline' && (
           <div
             role="status"
@@ -239,7 +237,6 @@ export default function App() {
           </div>
         )}
 
-        {/* Dismissible Error Banner */}
         {error && (
           <div
             role="alert"
@@ -257,7 +254,6 @@ export default function App() {
           </div>
         )}
 
-        {/* Toast */}
         {toast && (
           <div
             role="status"
@@ -274,9 +270,7 @@ export default function App() {
           </div>
         )}
 
-        {/* Editorial Two-Column Broadcast Layout */}
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-5">
-          {/* Primary Match Stage */}
           <div className="min-w-0 space-y-3.5">
             <MatchHeroCard
               match={match}
@@ -333,7 +327,6 @@ export default function App() {
             </div>
           </div>
 
-          {/* Desktop Right Rail */}
           <div className="lg:sticky lg:top-[76px]">
             <RightRail
               match={match}
@@ -345,7 +338,6 @@ export default function App() {
         </div>
       </main>
 
-      {/* Mobile Sticky Bottom Navigation */}
       <nav
         aria-label="Primary mobile navigation"
         className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 backdrop-blur-md md:hidden"

@@ -56,7 +56,7 @@ export async function togglePushSubscription(token) {
   if (existing) {
     const endpoint = existing.endpoint;
     await existing.unsubscribe();
-    await api.unsubscribePush(endpoint).catch(() => {});
+    await api.unsubscribePush(endpoint, token).catch(() => {});
     return { subscribed: false };
   }
 

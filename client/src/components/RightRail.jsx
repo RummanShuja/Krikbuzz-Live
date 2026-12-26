@@ -7,7 +7,6 @@ export function RightRail({ match, leaderboard = [], onSelectTab, user }) {
 
   return (
     <aside className="hidden space-y-4 lg:block">
-      {/* Match Snapshot Card */}
       {match && (
         <div className="kb-card overflow-hidden rounded-2xl">
           <div className="border-b border-line bg-subtle/60 px-4 py-2.5">
@@ -50,7 +49,6 @@ export function RightRail({ match, leaderboard = [], onSelectTab, user }) {
         </div>
       )}
 
-      {/* Quick Action Cards */}
       <div className="grid grid-cols-2 gap-2.5">
         <button
           type="button"
@@ -81,7 +79,6 @@ export function RightRail({ match, leaderboard = [], onSelectTab, user }) {
         </button>
       </div>
 
-      {/* Mini Leaderboard */}
       <div className="kb-card overflow-hidden rounded-2xl">
         <div className="flex items-center justify-between border-b border-line bg-subtle/60 px-4 py-2.5">
           <div className="flex items-center gap-1.5">

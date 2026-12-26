@@ -57,7 +57,6 @@ export function attachWebSocketServer(httpServer) {
     }
   });
 
-  // Periodic ping/pong heartbeat to prune stale mobile connections
   const heartbeat = setInterval(() => {
     for (const client of wss.clients) {
       if (client.isAlive === false) {
@@ -87,8 +86,6 @@ export function attachWebSocketServer(httpServer) {
     const rawSince = Number(url.searchParams.get('since') || '0');
     const since = Number.isInteger(rawSince) && rawSince >= 0 ? rawSince : 0;
 
-    // Gapless Catch-up Protocol (M3):
-    // 1. Register close/error cleanup BEFORE any await to avoid leaking listeners on fast disconnects
     let catchingUp = true;
     let closed = false;
     let lastSentSeq = since;
@@ -113,7 +110,7 @@ export function attachWebSocketServer(httpServer) {
       if (event.type === 'ball') {
         const seq = Number(event.seq);
         if (!Number.isFinite(seq) || seq <= lastSentSeq) {
-          return; // Deduplicate strictly by seq
+          return;
         }
         lastSentSeq = seq;
       }
@@ -121,7 +118,6 @@ export function attachWebSocketServer(httpServer) {
       sendJSON(ws, event);
     };
 
-    // 2. Immediately start buffering live pub/sub events BEFORE querying MongoDB
     const unsub = await subscribeMatchEvents(matchId, (event) => {
       if (closed) return;
       if (catchingUp) {
@@ -139,7 +135,6 @@ export function attachWebSocketServer(httpServer) {
     unsubscribeFn = unsub;
 
     try {
-      // 3. Query MongoDB for every ball with seq > since in ascending order (omit heavy snapshot blobs)
       const missedBalls = await Ball.find({ matchId, seq: { $gt: since } })
         .select('-scoreboardSnapshot')
         .sort({ seq: 1 })
@@ -150,7 +145,6 @@ export function attachWebSocketServer(httpServer) {
         return;
       }
 
-      // 4. Send historical missed balls in strict seq ASC order
       let replayedCount = 0;
       for (const b of missedBalls) {
         if (b.seq > lastSentSeq) {
@@ -160,13 +154,11 @@ export function attachWebSocketServer(httpServer) {
         }
       }
 
-      // 5. Flush only buffered events with seq > lastSentSeq (and non-ball events)
       while (buffer.length > 0 && !closed) {
         const ev = buffer.shift();
         deliverEvent(ev);
       }
 
-      // 6. Switch synchronously to live streaming
       catchingUp = false;
 
       sendJSON(ws, {

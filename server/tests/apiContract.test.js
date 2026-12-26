@@ -166,12 +166,10 @@ test('API contract end-to-end with mocked persistence', async () => {
   };
 
   try {
-    // 1. Health
     const health = await req('/api/health');
     assert.equal(health.status, 200);
     assert.deepEqual(health.data, { status: 'ok' });
 
-    // 2. Signup forces role="fan" even if body sends role="admin"
     const signup = await req('/api/auth/signup', {
       method: 'POST',
       body: { email: 'fan@example.com', password: 'Password123', name: 'Virat Fan', role: 'admin' },
@@ -180,7 +178,6 @@ test('API contract end-to-end with mocked persistence', async () => {
     assert.equal(signup.data.user.role, 'fan');
     const fanToken = signup.data.token;
 
-    // 3. Admin login
     const adminLogin = await req('/api/auth/login', {
       method: 'POST',
       body: { email: 'admin@krikbuzz.live', password: 'StrongAdminPass!' },
@@ -189,7 +186,6 @@ test('API contract end-to-end with mocked persistence', async () => {
     assert.equal(adminLogin.data.user.role, 'admin');
     const adminToken = adminLogin.data.token;
 
-    // 4. Matches & balls replay
     const matches = await req('/api/matches');
     assert.equal(matches.status, 200);
     assert.equal(matches.data.matches[0].matchId, 'demo');
@@ -201,23 +197,19 @@ test('API contract end-to-end with mocked persistence', async () => {
     const badSince = await req('/api/matches/demo/balls?since=-1');
     assert.equal(badSince.status, 400);
 
-    // 5. Predictions: lock, duplicate, valid
     assert.equal((await req('/api/matches/demo/predictions', { method: 'POST', body: { innings: 1, over: 2, bucket: '6-10' } })).status, 401);
-    assert.equal((await req('/api/matches/demo/predictions', { method: 'POST', token: fanToken, body: { innings: 1, over: 1, bucket: '6-10' } })).status, 409); // over 1 started
+    assert.equal((await req('/api/matches/demo/predictions', { method: 'POST', token: fanToken, body: { innings: 1, over: 1, bucket: '6-10' } })).status, 409);
     assert.equal((await req('/api/matches/demo/predictions', { method: 'POST', token: fanToken, body: { innings: 1, over: 2, bucket: '99+' } })).status, 400);
     assert.equal((await req('/api/matches/demo/predictions', { method: 'POST', token: fanToken, body: { innings: 1, over: 2, bucket: '6-10' } })).status, 201);
-    assert.equal((await req('/api/matches/demo/predictions', { method: 'POST', token: fanToken, body: { innings: 1, over: 2, bucket: '11+' } })).status, 409); // duplicate
+    assert.equal((await req('/api/matches/demo/predictions', { method: 'POST', token: fanToken, body: { innings: 1, over: 2, bucket: '11+' } })).status, 409);
 
-    // 6. Leaderboard hides masked emails
     const lb = await req('/api/matches/demo/leaderboard');
     assert.equal(lb.status, 200);
     assert.equal(lb.data.leaderboard[0].userHandle, undefined);
     assert.equal(lb.data.leaderboard[0].totalPoints, 10);
 
-    // 7. Chat: moderation (422) + rate limit (5/10s -> 6th is 429)
     const mod = await req('/api/matches/demo/chat', { method: 'POST', token: fanToken, body: { text: 'you fucking idiot' } });
     assert.equal(mod.status, 422);
-    // Blocked message consumed 1 slot of the 5/10s window; next 4 succeed, 6th gets 429
     for (let i = 0; i < 4; i += 1) {
       const ok = await req('/api/matches/demo/chat', { method: 'POST', token: fanToken, body: { text: `Great shot ${i}!` } });
       assert.equal(ok.status, 201);
@@ -226,7 +218,6 @@ test('API contract end-to-end with mocked persistence', async () => {
     assert.equal(rl.status, 429);
     assert.ok(rl.headers.get('retry-after'));
 
-    // 8. Ask AI (grounded + refusal)
     const askTop = await req('/api/matches/demo/ask', { method: 'POST', body: { question: 'Who is the top scorer?' } });
     assert.equal(askTop.status, 200);
     assert.match(askTop.data.answer, /R\. Sharma/);
@@ -235,7 +226,6 @@ test('API contract end-to-end with mocked persistence', async () => {
     assert.equal(askWeather.status, 200);
     assert.match(askWeather.data.answer, /cannot answer/i);
 
-    // 9. Simulate is admin-only
     assert.equal((await req('/api/matches/demo/simulate', { method: 'POST', body: { action: 'step' } })).status, 401);
     assert.equal((await req('/api/matches/demo/simulate', { method: 'POST', token: fanToken, body: { action: 'step' } })).status, 403);
     const simAdmin = await req('/api/matches/demo/simulate', { method: 'POST', token: adminToken, body: { action: 'step' } });

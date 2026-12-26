@@ -62,9 +62,8 @@ test('gapless catch-up replays missed balls in order before buffered live balls 
       select() { return this; },
       sort() { return this; },
       async lean() {
-        // Simulate a live ball arriving WHILE the DB query is in flight
-        await publishMatchEvent(matchId, { type: 'ball', matchId, seq: 3, eventLabel: '4' }); // dup of DB
-        await publishMatchEvent(matchId, { type: 'ball', matchId, seq: 4, eventLabel: '6' }); // new live ball
+        await publishMatchEvent(matchId, { type: 'ball', matchId, seq: 3, eventLabel: '4' });
+        await publishMatchEvent(matchId, { type: 'ball', matchId, seq: 4, eventLabel: '6' });
         return [makeBall(2, matchId), makeBall(3, matchId)].filter((b) => b.seq > after);
       },
     };
@@ -85,8 +84,8 @@ test('gapless catch-up replays missed balls in order before buffered live balls 
 
     const ballMsgs = messages.filter((m) => m.type === 'ball');
     assert.deepEqual(ballMsgs.map((b) => b.seq), [2, 3, 4]);
-    assert.equal(ballMsgs[0].ball, undefined); // no duplicate nested ball
-    assert.equal(ballMsgs[0].scoreboardSnapshot, undefined); // no heavy snapshot bloat
+    assert.equal(ballMsgs[0].ball, undefined);
+    assert.equal(ballMsgs[0].scoreboardSnapshot, undefined);
 
     const sync = messages.find((m) => m.type === 'sync_complete');
     assert.equal(sync.since, 1);

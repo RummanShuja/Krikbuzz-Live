@@ -24,11 +24,9 @@ test('sliding window allows 5 messages in 10s and blocks the 6th until oldest ex
   assert.equal(blocked.remaining, 0);
   assert.ok(blocked.retryAfterMs > 0);
 
-  // Separate user has independent quota
   const other = checkMemoryRateLimit('krikbuzz:rl:chat:user-2', 5, 10_000, base + 1000);
   assert.equal(other.allowed, true);
 
-  // After oldest message slides out of the 10s window, 1 new message is allowed
   const recovered = checkMemoryRateLimit(key, 5, 10_000, base + 10_001);
   assert.equal(recovered.allowed, true);
 });

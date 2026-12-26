@@ -230,7 +230,6 @@ export function computeInningsStatsFromBalls(match, balls, inningsNumber) {
     }
 
     const batter = getBatter(b.striker);
-    // Ensure non-striker appears once involved at the crease
     if (b.nonStriker) getBatter(b.nonStriker);
 
     if (b.extraType !== 'wide') {

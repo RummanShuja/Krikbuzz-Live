@@ -1,10 +1,8 @@
 import React from 'react';
 
-// Classic broadcast cricket ball color language:
-// 0 = neutral, 1-3 = clean ink/white, 4 = royal blue, 6 = forest green, W = crimson, Wd/Nb = soft amber
 export function getBallBadgeClass(label) {
   if (!label) return 'bg-subtle text-ink-muted border border-line';
-  if (label.includes('W')) {
+  if (label === 'W' || label.startsWith('W+') || label.endsWith('+W')) {
     return 'bg-[#DC2626] text-white border border-[#DC2626]';
   }
   if (label === '6') {

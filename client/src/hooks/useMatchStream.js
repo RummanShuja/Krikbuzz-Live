@@ -54,7 +54,6 @@ export function useMatchStream(matchId, token) {
         setMyPredictions(data.predictions || []);
       }
     } catch {
-      // Non-blocking
     }
   }, [matchId]);
 
@@ -62,7 +61,6 @@ export function useMatchStream(matchId, token) {
     refreshMyPredictions();
   }, [token, refreshMyPredictions]);
 
-  // Persist scorecard snapshot, recent balls, summaries & lastSeq for offline PWA mode
   useEffect(() => {
     if (!match) return;
     saveMatchCache(matchId, {
@@ -75,7 +73,6 @@ export function useMatchStream(matchId, token) {
     });
   }, [matchId, match, balls, summaries, leaderboard, chatMessages]);
 
-  // Browser online/offline status
   useEffect(() => {
     const onOnline = () => setIsOnline(true);
     const onOffline = () => {
@@ -228,11 +225,24 @@ export function useMatchStream(matchId, token) {
           }
           setWsStatus('live');
           setLastSyncedAt(new Date().toISOString());
+          if (msg.replayedCount > 0) {
+            api
+              .getMatch(matchId)
+              .then((res) => {
+                if (!unmountedRef.current && res.match) {
+                  setMatch((prev) =>
+                    !prev || (res.match.lastSeq || 0) >= (prev.lastSeq || 0)
+                      ? res.match
+                      : prev
+                  );
+                }
+              })
+              .catch(() => {});
+          }
         }
       };
 
       ws.onerror = () => {
-        // onclose handles backoff reconnect
       };
 
       ws.onclose = () => {
@@ -275,13 +285,19 @@ export function useMatchStream(matchId, token) {
 
           if (unmountedRef.current) return;
 
+          const prevSeq = lastSeqRef.current;
+          const serverSeq = active.lastSeq || 0;
+
           if (ballsRes.status === 'fulfilled') {
             const loaded = (ballsRes.value.balls || []).sort((a, b) => b.seq - a.seq);
             setBalls(loaded.slice(0, MAX_FEED_BALLS));
             const maxBallSeq = loaded.reduce((max, b) => Math.max(max, b.seq || 0), 0);
-            lastSeqRef.current = Math.max(lastSeqRef.current, active.lastSeq || 0, maxBallSeq);
+            lastSeqRef.current = Math.max(serverSeq, maxBallSeq);
           } else {
-            lastSeqRef.current = Math.max(lastSeqRef.current, active.lastSeq || 0);
+            if (serverSeq < prevSeq) {
+              setBalls([]);
+            }
+            lastSeqRef.current = serverSeq;
           }
 
           if (lbRes.status === 'fulfilled') {
@@ -327,7 +343,6 @@ export function useMatchStream(matchId, token) {
       closeSocket();
       if (flashTimerRef.current) clearTimeout(flashTimerRef.current);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [matchId]);
 
   const appendChatMessageOptimistic = useCallback((message) => {

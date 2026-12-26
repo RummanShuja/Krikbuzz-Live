@@ -27,7 +27,6 @@ export function PredictPanel({
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState(null);
 
-  // Follow the match into Innings 2 automatically when Innings 1 wraps up
   useEffect(() => {
     setSelectedInnings((prev) => (prev < currentInnings ? currentInnings : prev));
   }, [currentInnings]);
@@ -117,7 +116,6 @@ export function PredictPanel({
         </div>
 
         <div className="p-4 sm:p-5">
-          {/* Innings Segmented Toggle */}
           <div className="grid grid-cols-2 gap-1 rounded-xl bg-subtle p-1">
             {[1, 2].map((inn) => {
               const active = selectedInnings === inn;
@@ -145,7 +143,6 @@ export function PredictPanel({
             })}
           </div>
 
-          {/* Over Selector */}
           <div className="mt-4">
             <div className="mb-2 text-[11px] font-bold uppercase tracking-wider text-ink-muted">
               Choose an Open Over
@@ -197,7 +194,6 @@ export function PredictPanel({
             </div>
           </div>
 
-          {/* Bucket Cards */}
           <form onSubmit={handleSubmit} className="mt-4 space-y-3.5">
             <div className="grid grid-cols-3 gap-2.5">
               {BUCKETS.map((b) => {
@@ -257,7 +253,6 @@ export function PredictPanel({
         </div>
       </section>
 
-      {/* Pick History */}
       <section className="kb-card overflow-hidden rounded-2xl">
         <div className="border-b border-line bg-subtle/60 px-4 py-2.5 sm:px-5">
           <h3 className="text-xs font-bold uppercase tracking-widest text-ink-secondary">
