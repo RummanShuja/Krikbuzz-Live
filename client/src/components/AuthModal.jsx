@@ -15,6 +15,11 @@ export function AuthModal({ open, onClose, onAuthSuccess }) {
   const [error, setError] = useState('');
   const dialogRef = useRef(null);
   const prevFocusedRef = useRef(null);
+  const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -28,7 +33,7 @@ export function AuthModal({ open, onClose, onAuthSuccess }) {
 
     const onKeyDown = (e) => {
       if (e.key === 'Escape') {
-        onClose();
+        onCloseRef.current();
         return;
       }
       if (e.key !== 'Tab' || !dialogRef.current) return;
@@ -55,7 +60,7 @@ export function AuthModal({ open, onClose, onAuthSuccess }) {
         prevFocusedRef.current.focus();
       }
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
 
